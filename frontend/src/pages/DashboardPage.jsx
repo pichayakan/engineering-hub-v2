@@ -44,7 +44,6 @@ function DashboardPage() {
     // --- เพิ่ม Logic การ refetch เมื่อผู้ใช้กลับมาที่หน้านี้ ---
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        console.log('Tab is visible, refetching dashboard data...')
         fetchStats()
       }
     }
@@ -58,9 +57,6 @@ function DashboardPage() {
   }, [fetchStats])
 
   useEffect(() => {
-    // --- DEBUG LOG: เราจะ log ดูข้อมูล stats ทั้งหมดที่ได้รับมา ---
-    console.log('Dashboard stats received:', stats)
-
     if (stats) {
       const defaultTooltipCallbacks = {
         title: function (tooltipItems) {

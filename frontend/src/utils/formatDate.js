@@ -7,9 +7,6 @@ export const formatDate = (dateString, includeTime = false) => {
     return "---";
   }
 
-  // Log input for debugging
-  console.log("formatDate: Input dateString", { dateString });
-
   // Append timezone if dateString lacks time component
   let parsedDateString = dateString;
   if (includeTime && !dateString.includes("T")) {
@@ -52,7 +49,6 @@ export const formatDate = (dateString, includeTime = false) => {
   if (includeTime) {
     const hours = String(date.getHours()).padStart(2, "0");
     const minutes = String(date.getMinutes()).padStart(2, "0");
-    console.log("formatDate: Time components", { hours, minutes });
     formatted += ` ${hours}:${minutes} น.`;
   }
 

@@ -1,6 +1,7 @@
 // frontend/src/components/ActivityLog.jsx
 import React, { useState, useEffect } from 'react'
 import apiClient from '../api'
+import { fetchAllPages } from '../utils/pagination'
 import './ActivityLog.css'
 
 function ActivityLog({ task, project }) {
@@ -11,10 +12,13 @@ function ActivityLog({ task, project }) {
     const fetchActivities = async () => {
       if (task && project) {
         try {
-          const response = await apiClient.get(
-            `/api/projects/${project.id}/tasks/${task.id}/activities/`
+          const list = await fetchAllPages((page) =>
+            apiClient.get(
+              `/api/projects/${project.id}/tasks/${task.id}/activities/`,
+              { params: { page } }
+            )
           )
-          setActivities(response.data)
+          setActivities(list)
         } catch (error) {
           console.error('Failed to fetch activities', error)
         }

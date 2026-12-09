@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import Select from 'react-select' // 1. Import Select
 import apiClient from '../api'
+import { fetchAllPages } from '../utils/pagination'
 import './AuthPage.css'
 import '../components/MultiSelect.css' // 2. Import CSS สำหรับ Select
 
@@ -25,8 +26,10 @@ function RegisterPage() {
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
-        const response = await apiClient.get('/api/auth/departments/')
-        setDepartments(response.data)
+        const deptList = await fetchAllPages((page) =>
+          apiClient.get('/api/auth/departments/', { params: { page } })
+        )
+        setDepartments(deptList)
       } catch (error) {
         console.error('Failed to fetch departments', error)
       }

@@ -10,6 +10,7 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
 import apiClient from '../api.js'
+import { fetchAllPages } from '../utils/pagination.js'
 import KanbanColumn from '../components/KanbanColumn.jsx'
 
 function KanbanPage() {
@@ -21,12 +22,16 @@ function KanbanPage() {
   const fetchTasks = useCallback(async () => {
     setLoading(true)
     try {
-      const [projectRes, tasksRes] = await Promise.all([
+      const [projectRes, tasksList] = await Promise.all([
         apiClient.get(`/api/projects/${projectId}/`),
-        apiClient.get(`/api/projects/${projectId}/tasks/`),
+        fetchAllPages((page) =>
+          apiClient.get(`/api/projects/${projectId}/tasks/`, {
+            params: { page },
+          })
+        ),
       ])
       setProject(projectRes.data)
-      setTasks(tasksRes.data)
+      setTasks(tasksList)
     } catch (error) {
       console.error('Failed to fetch data for Kanban board', error)
     } finally {

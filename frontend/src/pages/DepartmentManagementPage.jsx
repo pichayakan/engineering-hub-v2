@@ -1,6 +1,7 @@
 // frontend/src/pages/DepartmentManagementPage.jsx
 import React, { useState, useEffect, useCallback } from 'react'
 import apiClient from '../api'
+import { fetchAllPages } from '../utils/pagination'
 import AddDepartmentForm from '../components/AddDepartmentForm.jsx'
 import EditDepartmentModal from '../components/EditDepartmentModal.jsx'
 import './DepartmentManagementPage.css'
@@ -15,12 +16,16 @@ function DepartmentManagementPage() {
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      const [deptsRes, usersRes] = await Promise.all([
-        apiClient.get('/api/auth/departments/'),
-        apiClient.get('/api/auth/users/'),
+      const [deptsList, usersList] = await Promise.all([
+        fetchAllPages((page) =>
+          apiClient.get('/api/auth/departments/', { params: { page } })
+        ),
+        fetchAllPages((page) =>
+          apiClient.get('/api/auth/users/', { params: { page } })
+        ),
       ])
-      setDepartments(deptsRes.data)
-      setAllUsers(usersRes.data)
+      setDepartments(deptsList)
+      setAllUsers(usersList)
     } catch (error) {
       console.error('Failed to fetch data', error)
     } finally {
@@ -74,14 +79,15 @@ function DepartmentManagementPage() {
   }
 
   const buildTree = (list) => {
+    if (!Array.isArray(list)) return []
     const map = {}
     list.forEach((node) => {
       map[node.id] = { ...node, children: [] }
     })
     const roots = []
     list.forEach((node) => {
-      if (node.parent) {
-        map[node.parent]?.children.push(map[node.id])
+      if (node.parent && map[node.parent]) {
+        map[node.parent].children.push(map[node.id])
       } else {
         roots.push(map[node.id])
       }
@@ -94,9 +100,18 @@ function DepartmentManagementPage() {
   const DepartmentNode = ({ node }) => (
     <li>
       <div className='dept-item'>
-        <span className='dept-name'>{node.name}</span>
+        <div className='dept-item-info'>
+          <span className='dept-name'>{node.name}</span>
+          {node.cost_center && (
+            <span className='dept-badge'>CC: {node.cost_center}</span>
+          )}
+          {typeof node.member_count === 'number' && (
+            <span className='dept-badge'>{node.member_count} คน</span>
+          )}
+        </div>
         <button
-          className='action-button edit'
+          type='button'
+          className='dept-edit-btn'
           onClick={() => setEditingDepartment(node)}
         >
           Edit
@@ -115,7 +130,7 @@ function DepartmentManagementPage() {
   if (loading) return <div>Loading departments...</div>
 
   return (
-    <>
+    <div className='dept-management-page'>
       <div className='dept-management-layout'>
         <div className='dept-list-container'>
           <h2>Department Structure</h2>
@@ -143,7 +158,7 @@ function DepartmentManagementPage() {
         onDelete={handleDepartmentDelete}
         isSaving={isSubmitting}
       />
-    </>
+    </div>
   )
 }
 

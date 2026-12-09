@@ -156,12 +156,6 @@ class AssetRequest(models.Model):
     def __str__(self):
         return f"{self.category} - {self.location_name} ({self.province})"
 
-    # @property
-    # def age(self):
-    #     import datetime
-    #     current_year = datetime.date.today().year
-    #     return current_year - self.install_year
-
     def save(self, *args, **kwargs):
         # ถ้ามีปีติดตั้ง ให้คำนวณอายุ
         if self.install_year:

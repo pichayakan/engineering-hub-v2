@@ -1,7 +1,6 @@
 // frontend/src/pages/ProcurementDetailPage.jsx
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
-//import apiClient from "../api";
 import apiClient, { SERVER_URL } from "../api";
 import { useAuth } from "../context/AuthContext";
 import ProcessStepper from "../components/ProcessStepper.jsx";
@@ -18,7 +17,6 @@ import "react-pdf/dist/Page/TextLayer.css";
 import Draggable from "react-draggable";
 import { ResizableBox } from "react-resizable";
 import "react-resizable/css/styles.css";
-//import { PDFDocument } from "pdf-lib";
 import { PDFDocument, rgb } from "pdf-lib"; // 👈 ต้องมีทั้ง PDFDocument และ rgb อยู่ในวงเล็บนี้
 import fontkit from "@pdf-lib/fontkit";
 import { toast, ToastContainer } from "react-toastify";
@@ -34,18 +32,7 @@ import {
   FiMinus, // ✅ ปุ่ม Zoom -
 } from "react-icons/fi";
 
-//import apiClient, { SERVER_URL } from "../api";
-
 pdfjs.GlobalWorkerOptions.workerSrc = `/pdf.worker.min.mjs`;
-
-// const download = (blob, filename) => {
-//   const link = document.createElement("a");
-//   link.href = URL.createObjectURL(blob);
-//   link.download = filename;
-//   document.body.appendChild(link);
-//   link.click();
-//   document.body.removeChild(link);
-// };
 
 function ProcurementDetailPage() {
   // --- 1. State Declarations ---
@@ -67,7 +54,6 @@ function ProcurementDetailPage() {
   // PDF & Signature State
   const [numPages, setNumPages] = useState(null);
   const [selectedPdfUrl, setSelectedPdfUrl] = useState(null);
-  const [canSignCurrentPdf, setCanSignCurrentPdf] = useState(false);
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
   const [pdfPageDetails, setPdfPageDetails] = useState(null);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -76,16 +62,13 @@ function ProcurementDetailPage() {
   const [editingSignatureId, setEditingSignatureId] = useState(null);
   const [signatureToEdit, setSignatureToEdit] = useState(null);
 
-  // preview เอกสารก่อนส่งต่อ //
-  const [previewPdfUrl, setPreviewPdfUrl] = useState(null);
   const [hasViewedPdf, setHasViewedPdf] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [isSendBackModalOpen, setIsSendBackModalOpen] = useState(false);
-  const [searchText, setSearchText] = useState("วรวิ");
+  const searchText = "วรวิ";
   const [pdfScale, setPdfScale] = useState(1.0);
 
-  // const signatureRef = useRef(null);
   const pdfWrapperRef = useRef(null);
   const pdfContainerRef = useRef(null);
 
@@ -122,14 +105,6 @@ function ProcurementDetailPage() {
   }, [fetchRequestDetails]);
 
   useEffect(() => {
-    return () => {
-      if (previewPdfUrl) {
-        URL.revokeObjectURL(previewPdfUrl);
-      }
-    };
-  }, [previewPdfUrl]);
-
-  useEffect(() => {
     const container = pdfContainerRef.current;
     if (!container) return;
     const resizeObserver = new ResizeObserver((entries) => {
@@ -152,21 +127,6 @@ function ProcurementDetailPage() {
   }, [selectedPdfUrl]);
 
   // --- 3. Handlers ---
-
-  // const handleTestPdf = async () => {
-  //   try {
-  //     toast.info("Generating PDF...");
-  //     const response = await apiClient.get(
-  //       `/api/procurement/requests/${requestId}/test-generate-pdf/`,
-  //       { responseType: "blob" },
-  //     );
-  //     download(response.data, `test_pdf_${requestId}.pdf`);
-  //     toast.success("PDF Generated!");
-  //   } catch (error) {
-  //     console.error("PDF Error:", error);
-  //     toast.error("Failed to generate PDF");
-  //   }
-  // };
 
   const handleSaveSignature = (signatureData) => {
     const imageSrc = signatureData.image || signatureData;
@@ -340,10 +300,6 @@ function ProcurementDetailPage() {
 
   const handleOpenSignatureModal = () => setIsSignatureModalOpen(true);
 
-  // const handleResize = (event, { size }) => {
-  //   // setSignatureSize({ width: size.width, height: size.height });
-  // };
-
   const onPageLoadSuccess = (page) => {
     setPdfPageDetails({
       originalWidth: page.originalWidth,
@@ -506,57 +462,6 @@ function ProcurementDetailPage() {
           (sig) => sig.page === pageNum,
         );
 
-        // for (const sig of signaturesOnThisPage) {
-        //   const sigResponse = await fetch(sig.image);
-        //   const contentType = sigResponse.headers.get("Content-Type") || "";
-        //   const signatureImageBytes = await sigResponse.arrayBuffer();
-        //   let signatureImg;
-        //   if (contentType.includes("png")) {
-        //     signatureImg = await pdfDoc.embedPng(signatureImageBytes);
-        //   } else if (
-        //     contentType.includes("jpg") ||
-        //     contentType.includes("jpeg")
-        //   ) {
-        //     signatureImg = await pdfDoc.embedJpg(signatureImageBytes);
-        //   } else {
-        //     continue;
-        //   }
-
-        //   const page = allPages[sig.page - 1];
-        //   const pageDimensions = page.getSize();
-
-        //   const signatureScreenX =
-        //     wrapperRect.left + wrapperPaddingLeft + sig.position.x;
-        //   const signatureScreenY =
-        //     wrapperRect.top + wrapperPaddingTop + sig.position.y;
-
-        //   const signatureRelativeX_px = signatureScreenX - canvasRect.left;
-        //   const signatureRelativeY_px = signatureScreenY - canvasRect.top;
-
-        //   const pointsPerPixel = pageDimensions.width / canvasRect.width;
-        //   const sigWidthPts = sig.size.width * pointsPerPixel;
-        //   const sigHeightPts = sig.size.height * pointsPerPixel;
-
-        //   const X_OFFSET_PIXELS = 50;
-        //   const Y_OFFSET_PIXELS = 50;
-
-        //   let xPts = (signatureRelativeX_px + X_OFFSET_PIXELS) * pointsPerPixel;
-        //   let yPts =
-        //     pageDimensions.height -
-        //     (signatureRelativeY_px + Y_OFFSET_PIXELS) * pointsPerPixel -
-        //     sigHeightPts;
-
-        //   const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
-        //   xPts = clamp(xPts, 0, pageDimensions.width - sigWidthPts);
-        //   yPts = clamp(yPts, 0, pageDimensions.height - sigHeightPts);
-
-        //   page.drawImage(signatureImg, {
-        //     x: xPts,
-        //     y: yPts,
-        //     width: sigWidthPts,
-        //     height: sigHeightPts,
-        //   });
-        // }
         for (const sig of signaturesOnThisPage) {
           const page = allPages[sig.page - 1];
           const pageDimensions = page.getSize();
@@ -583,10 +488,7 @@ function ProcurementDetailPage() {
             (signatureRelativeY_px + Y_OFFSET_PIXELS) * pointsPerPixel -
             sigHeightPts;
 
-          // const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
-          // xPts = clamp(xPts, 0, pageDimensions.width - sigWidthPts);
-          // yPts = clamp(yPts, 0, pageDimensions.height - sigHeightPts);
-          // ✅ แก้ไขเป็นแบบนี้: (ยืดหยุ่นขอบขวาให้ตัวอักษรสามารถลากชิดขอบ PDF ได้)
+          // ✅ ยืดหยุ่นขอบขวาให้ตัวอักษรสามารถลากชิดขอบ PDF ได้
           const minX = 0;
           // อนุญาตให้ขอบกล่องขยับเลยขอบขวาไปได้เล็กน้อย เผื่อกรณีมี Margin ข้างกล่อง
           const maxX = Math.max(0, pageDimensions.width - sigWidthPts * 0.85);
@@ -701,12 +603,6 @@ function ProcurementDetailPage() {
 
       const pdfBytes = await pdfDoc.save();
       const blob = new Blob([pdfBytes], { type: "application/pdf" });
-      // const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-      // let fullFilename = decodeURIComponent(selectedPdfUrl.split("/").pop());
-      // let baseName = fullFilename
-      //   .replace(/\.pdf$/i, "")
-      //   .replace(/^signed_/, "")
-      //   .replace(/\./g, "_");
 
       // ==========================================
       // ✅ 3. แก้ไขส่วนการตั้งชื่อไฟล์ใหม่ (New Logic)
@@ -721,7 +617,7 @@ function ProcurementDetailPage() {
         .replace(/^signed_/i, ""); // ลบคำนำหน้า signed_ (ถ้ามีอยู่แล้ว)
 
       baseName = baseName.replace(/\s+/g, "_"); // แก้ Error 400 (Header parsing error)
-      baseName = baseName.replace(/[^a-zA-Z0-9\u0E00-\u0E7F_\-]/g, ""); // เก็บ ก-ฮ ไว้ได้
+      baseName = baseName.replace(/[^a-zA-Z0-9\u0E00-\u0E7F_-]/g, ""); // เก็บ ก-ฮ ไว้ได้
 
       // สร้าง Timestamp แบบสั้น (เช่น 2026-01-22_1430)
       const now = new Date();
@@ -760,78 +656,6 @@ function ProcurementDetailPage() {
       alert(`Could not create signed PDF. Error: ${error.message}`);
     }
   };
-
-  // const fetchFileAsBlob = async (fileUrl) => {
-  //   try {
-  //     // fileUrl อาจจะเป็น /media/protected/file.pdf
-  //     // เราต้องเรียกผ่าน API เพื่อให้ Axios/apiClient แนบ Token ไปด้วย
-  //     const response = await apiClient.get(fileUrl, {
-  //       responseType: "blob", // ✅ สำคัญ: บอกให้รับเป็น Binary
-  //     });
-
-  //     // สร้าง Blob URL (เช่น blob:http://localhost/xxxx-xxxx)
-  //     return window.URL.createObjectURL(new Blob([response.data]));
-  //   } catch (error) {
-  //     console.error("Error fetching file:", error);
-  //     toast.error("ไม่สามารถเข้าถึงเอกสารได้ (สิทธิ์ไม่เพียงพอ)");
-  //     return null;
-  //   }
-  // };
-
-  // const handleApplySignatures = async () => {
-  //   // 1. หา Signature ที่ถูกวางแล้ว (placed: true)
-  //   const placedSignatures = signatures.filter((s) => s.placed);
-
-  //   if (placedSignatures.length === 0) {
-  //     toast.error("กรุณาวางลายเซ็นก่อนกดบันทึก");
-  //     return;
-  //   }
-
-  //   // 2. ถามยืนยัน (Optional)
-  //   const confirmed = window.confirm(
-  //     "ยืนยันตำแหน่งลายเซ็นและทำการอนุมัติเอกสารใช่หรือไม่?"
-  //   );
-  //   if (!confirmed) return;
-
-  //   setIsSubmitting(true); // แสดง Loading overlay
-
-  //   try {
-  //     // 3. เตรียมข้อมูลสำหรับส่งไป Backend
-  //     // (ปรับให้ตรงกับ API ที่คุณใช้ในปุ่ม Approve ปกติ)
-  //     const payload = {
-  //       action: "approve", // บอก Backend ว่าเป็นการอนุมัติ
-  //       note: "", // ถ้ามีช่องหมายเหตุ อาจจะ state.note
-
-  //       // ส่งข้อมูลตำแหน่งลายเซ็นไปด้วย
-  //       signatures: placedSignatures.map((sig) => ({
-  //         page: sig.page,
-  //         x: sig.position.x,
-  //         y: sig.position.y,
-  //         width: sig.size.width,
-  //         height: sig.size.height,
-  //         // คำนวณ Scale ถ้าจำเป็น (เช่น หน้าจอมือถือ vs ขนาดจริง)
-  //         // scale_x: ...
-  //       })),
-  //     };
-
-  //     // 4. ยิง API (แก้ URL ให้ตรงกับ endpoint ของคุณ)
-  //     await apiClient.post(`/procurement/${id}/action/`, payload);
-
-  //     toast.success("บันทึกและอนุมัติเรียบร้อยแล้ว");
-
-  //     // 5. Refresh หน้าจอ หรือ Redirect
-  //     fetchRequestDetails();
-  //     // หรือ navigate('/dashboard');
-  //   } catch (error) {
-  //     console.error("Save signature failed:", error);
-  //     toast.error(
-  //       "เกิดข้อผิดพลาดในการบันทึก: " +
-  //         (error.response?.data?.detail || error.message)
-  //     );
-  //   } finally {
-  //     setIsSubmitting(false); // ปิด Loading
-  //   }
-  // };
 
   const handleFindAndPlace = () => {
     if (!searchText || searchText.trim() === "") {
@@ -935,10 +759,6 @@ function ProcurementDetailPage() {
   if (!request || !workflow) return <div>Could not load data.</div>;
 
   // --- 5. Derived State (Variables that depend on 'request' and 'user') ---
-  const signatureScale = pdfPageDetails
-    ? containerWidth / pdfPageDetails.originalWidth
-    : 1;
-
   const checkUserPermission = () => {
     if (request.is_completed) return false;
     if (user?.is_staff) return true;
@@ -954,31 +774,7 @@ function ProcurementDetailPage() {
   };
   const canApprove = checkUserPermission();
 
-  // const handleViewPdf = (attachment) => {
-  //   const latestHistoryId =
-  //     request.history.length > 0
-  //       ? request.history[request.history.length - 1].id
-  //       : null;
-  //   if (canApprove && attachment.history_entry === latestHistoryId) {
-  //     setCanSignCurrentPdf(true);
-  //   } else {
-  //     setCanSignCurrentPdf(false);
-  //   }
-  //   setSelectedPdfUrl(attachment.file);
-  //   setHasViewedPdf(true);
-  // };
   const handleViewPdf = async (attachment) => {
-    const latestHistoryId =
-      request.history.length > 0
-        ? request.history[request.history.length - 1].id
-        : null;
-
-    if (canApprove && attachment.history_entry === latestHistoryId) {
-      setCanSignCurrentPdf(true);
-    } else {
-      setCanSignCurrentPdf(false);
-    }
-
     try {
       toast.info("กำลังเตรียมเอกสาร...", { autoClose: 2000 });
       setCurrentPdfName(attachment.name);
@@ -1064,11 +860,6 @@ function ProcurementDetailPage() {
       ?.map((g) => g.name)
       .join(", ") || "";
 
-  const latestHistoryEntryId =
-    request.history.length > 0
-      ? request.history[request.history.length - 1].id
-      : null;
-
   const stepRequiresSignature =
     request.current_step_details?.is_signature_required;
 
@@ -1097,15 +888,6 @@ function ProcurementDetailPage() {
     (isAnyHistoryAttachment || isNewUpload) &&
     stepRequiresSignature;
 
-  const isSigningCompleted = () => {
-    if (!selectedPdfUrl) {
-      return true;
-    }
-    return filesToUpload.some((file) => file.name.startsWith("signed_"));
-  };
-
-  const signingIsDone = isSigningCompleted();
-
   const showCancelButton =
     user &&
     user.id === request.created_by &&
@@ -1122,22 +904,6 @@ function ProcurementDetailPage() {
             {request.category_details.name}
           </span>
         )}
-        {/* <div style={{ marginTop: "1rem" }}>
-          <button
-            onClick={handleTestPdf}
-            style={{
-              backgroundColor: "#6c757d",
-              color: "white",
-              border: "none",
-              padding: "5px 10px",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontSize: "0.85rem",
-            }}
-          >
-            🛠️ Test Generate PDF
-          </button>
-        </div> */}
         {request.document_number && (
           <p>
             <strong>เลขที่หนังสือ:</strong> {request.document_number}

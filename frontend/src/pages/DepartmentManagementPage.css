@@ -1,60 +1,397 @@
 /* frontend/src/pages/DepartmentManagementPage.css */
-.dept-management-layout {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 2rem;
+.dept-management-page {
+  width: 100%;
+}
+
+.dept-management-page .dept-management-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: start;
 }
 
 @media (min-width: 992px) {
-    .dept-management-layout {
-        grid-template-columns: 1fr 450px;
-    }
+  .dept-management-page .dept-management-layout {
+    grid-template-columns: 1fr 420px;
+  }
 }
 
-.dept-list-container {
-    background-color: #1e1e1e;
-    padding: 2rem;
-    border-radius: 12px;
-    border: 1px solid #363636;
+/* --- Left Card: Department Tree --- */
+.dept-management-page .dept-list-container {
+  background-color: var(--nt-white);
+  padding: 1.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--nt-border-color);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
 }
 
-.dept-list-container h2 {
-    margin-top: 0;
-    font-size: 1.5rem;
-    color: #e0e0e0;
-    border-bottom: 1px solid #363636;
-    padding-bottom: 1rem;
-    margin-bottom: 1.5rem;
+.dept-management-page .dept-list-container h2 {
+  margin-top: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--nt-text-dark);
+  border-bottom: 1px solid var(--nt-border-color);
+  padding-bottom: 0.85rem;
+  margin-bottom: 1.25rem;
 }
 
-.dept-list {
-    list-style: none;
-    padding: 0;
+.dept-management-page .dept-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-.dept-node {
-    padding-left: 20px;
-    border-left: 2px solid #3f3f3f;
+.dept-management-page .dept-node {
+  padding-left: 1.25rem;
+  margin-left: 0.5rem;
+  border-left: 2px solid #cbd5e1;
 }
 
-.dept-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.75rem;
-    border-radius: 8px;
+.dept-management-page .dept-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
 }
 
-.dept-item:hover {
-    background-color: #2a2a2a;
+.dept-management-page .dept-item:hover {
+  background-color: #f1f5f9;
 }
 
-.dept-name {
-    font-weight: 600;
-    color: #f5f5f5;
+.dept-management-page .dept-item-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
-.dept-manager {
-    font-size: 0.9rem;
-    color: #a0a0a0;
+.dept-management-page .dept-name {
+  font-weight: 600;
+  color: var(--nt-text-dark);
+  word-break: break-word;
+}
+
+.dept-management-page .dept-badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.dept-management-page .dept-edit-btn {
+  flex-shrink: 0;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.dept-management-page .dept-edit-btn:hover {
+  background-color: var(--nt-yellow);
+  border-color: #e6b800;
+  color: var(--nt-text-dark);
+}
+
+/* --- Right Card: Create Department Form (NT Light Theme Override) --- */
+.dept-management-page .form-card {
+  background-color: var(--nt-white);
+  padding: 1.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--nt-border-color);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  margin-bottom: 0;
+}
+
+.dept-management-page .form-card h2 {
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--nt-border-color);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nt-text-dark);
+  text-align: left;
+}
+
+.dept-management-page .form-group {
+  margin-bottom: 1rem;
+}
+
+.dept-management-page .form-group label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.dept-management-page .form-group input,
+.dept-management-page .form-group textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #0f172a;
+  font-size: 0.92rem;
+  font-family: inherit;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dept-management-page .form-group input:focus,
+.dept-management-page .form-group textarea:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.dept-management-page .form-group textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.dept-management-page .submit-button {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  margin-top: 0.5rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--nt-dark-gray);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.dept-management-page .submit-button:hover:not(:disabled) {
+  background: #23272b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.dept-management-page .submit-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Scoped Light Theme for react-select inside Department Management */
+.dept-management-page .multi-select-container .multi-select__control,
+.dept-edit-modal .multi-select-container .multi-select__control {
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  min-height: 38px;
+  box-shadow: none;
+}
+
+.dept-management-page .multi-select-container .multi-select__control--is-focused,
+.dept-edit-modal .multi-select-container .multi-select__control--is-focused {
+  background-color: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.dept-management-page .multi-select-container .multi-select__input-container,
+.dept-management-page .multi-select-container .multi-select__single-value,
+.dept-edit-modal .multi-select-container .multi-select__input-container,
+.dept-edit-modal .multi-select-container .multi-select__single-value {
+  color: #0f172a;
+}
+
+.dept-management-page .multi-select-container .multi-select__placeholder,
+.dept-edit-modal .multi-select-container .multi-select__placeholder {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.dept-management-page .multi-select-container .multi-select__menu {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  z-index: 30;
+}
+
+.dept-management-page .multi-select-container .multi-select__option {
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+.dept-management-page .multi-select-container .multi-select__option--is-focused {
+  background-color: #f1f5f9;
+}
+
+.dept-management-page .multi-select-container .multi-select__option--is-selected {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+/* --- Edit Department Modal (Scoped Light Theme) --- */
+.dept-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.modal-content.dept-edit-modal {
+  background-color: #ffffff;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dept-edit-modal .modal-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dept-edit-modal .modal-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.dept-edit-modal .modal-close-button {
+  position: static;
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 1.5rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 0.25rem;
+}
+
+.dept-edit-modal .modal-close-button:hover {
+  color: #0f172a;
+}
+
+.dept-edit-modal .modal-body-scrollable {
+  padding: 1.25rem;
+  margin-right: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.dept-edit-modal .form-card {
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.dept-edit-modal .form-group {
+  margin-bottom: 1rem;
+}
+
+.dept-edit-modal .form-group label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.dept-edit-modal .form-group input,
+.dept-edit-modal .form-group textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #0f172a;
+  font-size: 0.92rem;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.dept-edit-modal .form-group textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.dept-edit-modal .modal-footer {
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dept-edit-modal .btn-delete-dept {
+  background-color: #dc3545;
+  color: #ffffff;
+  border: none;
+  padding: 0.55rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.dept-edit-modal .btn-delete-dept:hover:not(:disabled) {
+  background-color: #bb2d3b;
+}
+
+.dept-edit-modal .btn-save-dept {
+  width: auto;
+  margin-top: 0;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 0.55rem 1.25rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.dept-edit-modal .btn-save-dept:hover:not(:disabled) {
+  background: #1d4ed8;
+  transform: none;
+  box-shadow: none;
+}
+
+.dept-edit-modal .btn-delete-dept:disabled,
+.dept-edit-modal .btn-save-dept:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }

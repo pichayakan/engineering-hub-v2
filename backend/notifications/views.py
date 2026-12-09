@@ -1,8 +1,9 @@
 import json
+import logging
 from datetime import date, datetime, time, timedelta
 import calendar
 
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth import get_user_model
 from django.db.models import Q
@@ -23,6 +24,7 @@ from workflows.models import ProjectWorkflow
 from api.models import CalendarEvent
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 class StandardResultsSetPagination(PageNumberPagination):
@@ -274,7 +276,7 @@ def line_webhook(request):
 
             return HttpResponse(status=200)
         except Exception as e:
-            print(f"⚠️ [LINE Webhook Error]: {e}")
+            logger.exception("LINE Webhook Error: %s", e)
             return HttpResponse(status=400)
 
     return HttpResponse(status=200)

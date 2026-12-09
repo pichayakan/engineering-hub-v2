@@ -7,7 +7,7 @@ const BASE_URL = "/api/assets";
 
 export const assetApi = {
   // ดึงรอบการสำรวจ
-  getCampaigns: () => apiClient.get(`${BASE_URL}/campaigns/`),
+  getCampaigns: (params) => apiClient.get(`${BASE_URL}/campaigns/`, { params }),
 
   // ดึงรายการสินทรัพย์
   getAssets: (params) => apiClient.get(`${BASE_URL}/requests/`, { params }),
@@ -41,5 +41,5 @@ export const assetApi = {
   approveAsset: (id) => apiClient.post(`${BASE_URL}/requests/${id}/approve/`),
   rejectAsset: (id) => apiClient.post(`${BASE_URL}/requests/${id}/reject/`),
 
-  getAllDepartments: () => apiClient.get("/api/auth/departments/"),
+  getAllDepartments: (params) => apiClient.get("/api/auth/departments/", { params }),
 };

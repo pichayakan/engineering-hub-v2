@@ -20,7 +20,8 @@ function FileSharerPage() {
   const fetchCategories = useCallback(async () => {
     try {
       const response = await apiClient.get('/api/share/categories/')
-      setCategories(response.data)
+      const data = response.data?.results ?? response.data
+      setCategories(Array.isArray(data) ? data : [])
     } catch (error) {
       console.error('Failed to fetch categories:', error)
     }
@@ -30,7 +31,8 @@ function FileSharerPage() {
     try {
       const params = { category: historyFilter || undefined }
       const response = await apiClient.get('/api/share/history/', { params })
-      setFileHistory(response.data.results || response.data) // Handle pagination if added later
+      const data = response.data?.results ?? response.data
+      setFileHistory(Array.isArray(data) ? data : [])
     } catch (error) {
       console.error('Failed to fetch history:', error)
     }

@@ -1,5 +1,4 @@
 # backend/api/views.py
-from time import timezone
 from django.db.models import Count, Q
 from django.http import FileResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -51,7 +50,7 @@ from .serializers import (
     TaskTemplateSerializer,
     AssignerPerformanceSerializer,
 )
-from accounts.serializers import MemberWorkloadSerializer,DepartmentWorkloadSerializer
+from accounts.serializers import DepartmentWorkloadSerializer
 
 from .permissions import IsEventCreatorOrReadOnly
 

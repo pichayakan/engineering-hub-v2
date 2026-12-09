@@ -77,10 +77,6 @@ const AnnualEquipmentPage = () => {
     fetchSummary(); // ✅ เพิ่มบรรทัดนี้เพื่อให้โหลดข้อมูล Dashboard ตอนเปิดหน้าเว็บ
   }, []);
 
-  const handleSearchChange = (e) => {
-    setSearchQuery(e.target.value);
-  };
-
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     fetchEquipments(1, searchQuery, selectedStatus);
@@ -167,6 +163,7 @@ const AnnualEquipmentPage = () => {
       setEditDoc(null);
       fetchEquipments(currentPage, searchQuery, selectedStatus);
     } catch (error) {
+      console.error("Failed to save annual equipment attachments:", error);
       alert("เกิดข้อผิดพลาดในการบันทึกไฟล์");
     }
   };

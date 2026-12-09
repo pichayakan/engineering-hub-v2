@@ -1,6 +1,7 @@
 // frontend/src/components/TaskDetailModal.jsx
 import React, { useState, useEffect, useCallback } from 'react'
 import apiClient from '../api'
+import { fetchAllPages } from '../utils/pagination'
 import CommentSection from './CommentSection.jsx'
 import AttachmentSection from './AttachmentSection.jsx'
 import ActivityLog from './ActivityLog.jsx' // 1. Import ActivityLog
@@ -15,10 +16,13 @@ function TaskDetailModal({ task, project, onClose, onCommentAdded }) {
   const fetchAttachments = useCallback(async () => {
     if (task && project) {
       try {
-        const response = await apiClient.get(
-          `/api/projects/${project.id}/tasks/${task.id}/attachments/`
+        const list = await fetchAllPages((page) =>
+          apiClient.get(
+            `/api/projects/${project.id}/tasks/${task.id}/attachments/`,
+            { params: { page } }
+          )
         )
-        setAttachments(response.data)
+        setAttachments(list)
       } catch (error) {
         console.error('Failed to fetch task attachments', error)
       }

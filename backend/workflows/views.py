@@ -1,23 +1,23 @@
 # workflows/views.py
-from django.contrib.auth.models import Group  # 🌟 เพิ่ม Import Group ด้านบนสุด
-from django.db.models import Count
-from datetime import date
-from django.utils import timezone  # ✅ IMPORT
-from datetime import date, timedelta  # ✅ IMPORT
+import datetime
+from datetime import date, timedelta
+from dateutil.relativedelta import relativedelta
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
-from dateutil.relativedelta import relativedelta
-from collections import defaultdict
+from django.utils import timezone
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets, permissions, mixins, status
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.response import Response
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from django.contrib.auth import get_user_model
+from rest_framework.response import Response
 from .models import ProjectWorkflow, StepStatus, StepAttachment, WorkflowCategory
 from .serializers import (
     ProjectWorkflowListSerializer,
     ProjectWorkflowDetailSerializer,
-    ProjectWorkflowCreateSerializer,  # ✅ IMPORT THE NEW SERIALIZER
+    ProjectWorkflowCreateSerializer,
     StepStatusSerializer,
     ProjectWorkflowUpdateSerializer,
     WorkflowCategorySerializer
@@ -25,9 +25,6 @@ from .serializers import (
 from accounts.serializers import UserListSerializer
 from procurement.models import WorkflowTemplate
 from procurement.serializers import WorkflowTemplateSerializer
-import datetime
-from rest_framework.pagination import PageNumberPagination
-from django_filters.rest_framework import DjangoFilterBackend
 
 
 class StandardResultsSetPagination(PageNumberPagination):
@@ -178,29 +175,8 @@ class StepStatusViewSet(mixins.RetrieveModelMixin,
 
         # หลังจากบันทึก StepStatus แล้ว ให้ตรวจสอบสถานะของ Workflow หลัก
         workflow = step_status.workflow
-        # total_steps = workflow.step_statuses.count()
-        # completed_steps = workflow.step_statuses.filter(
-        #     status='COMPLETED').count()
 
-        # # นับจำนวน Step ทั้งหมด และ Step ที่เสร็จแล้ว
-        # total_steps = workflow.step_statuses.count()
-        # completed_steps = workflow.step_statuses.filter(
-        #     status='COMPLETED').count()
-
-        # if total_steps > 0 and total_steps == completed_steps:
-        #     workflow.is_completed = True
-        #     # ✅ 2. บันทึกวันที่โปรเจกต์เสร็จสิ้น
-        #     workflow.completed_at = timezone.now()
-        # else:
-        #     workflow.is_completed = False
-        #     # ✅ 3. ล้างค่าวันที่ ถ้าโปรเจกต์ถูกเปลี่ยนกลับเป็นไม่เสร็จ
-        #     workflow.completed_at = None
-
-        # workflow.save()
-        # # --- ✅ END: ADD THIS LOGIC ---
-
-        # --- ✅ NEW COMPLETION LOGIC ---
-        # 1.
+        # ตรวจสอบ Step สุดท้ายเพื่อปิดงาน Workflow อัตโนมัติ
         last_step_in_template = workflow.template.steps.order_by(
             '-order').first()
 
@@ -324,10 +300,7 @@ def workflow_performance_trend(request):
             year, 1, 1, tzinfo=timezone.get_current_timezone())
         cal_end_date = timezone.datetime(
             year, 12, 31, 23, 59, 59, tzinfo=timezone.get_current_timezone())
-        # -------------------------------------------------------
-        # ✅ 1. เส้น Created: กรองเฉพาะงานที่เป็นงบของปีนั้นจริงๆ
-        # -------------------------------------------------------
-        # created_data_query = created_data_query.filter(fiscal_year=year)
+        # ✅ 1. เส้น Created: กรองตามช่วงวันที่ start_date ของปีที่เลือก
         created_data_query = created_data_query.filter(
             start_date__range=(cal_start_date, cal_end_date)
         )
@@ -429,31 +402,6 @@ def workflow_summary_view(request):
 
     today = date.today()
     seven_days_from_now = today + timedelta(days=7)
-
-    # --- Calculation for Overdue Workflows ---
-    # Find the primary keys of all workflows that have at least one overdue step.
-    overdue_workflows_pks = StepStatus.objects.filter(
-        workflow__is_completed=False,      # Only active workflows
-        status__in=['PENDING', 'IN_PROGRESS'],  # Only active steps
-        due_date__isnull=False,            # The step must have a due date
-        due_date__lt=today                 # The due date must be in the past
-    ).values_list('workflow__pk', flat=True).distinct()
-
-    overdue_count = len(overdue_workflows_pks)
-
-    # --- Calculation for Nearing SLA Workflows ---
-    # Find workflows with steps due in the next 7 days.
-    nearing_sla_workflows_pks = StepStatus.objects.filter(
-        workflow__is_completed=False,
-        status__in=['PENDING', 'IN_PROGRESS'],
-        due_date__isnull=False,
-        due_date__gte=today,                     # Due date is today or in the future
-        due_date__lte=seven_days_from_now      # And is within the next 7 days
-    ).values_list('workflow__pk', flat=True).distinct()
-
-    # Exclude any workflows that are already counted as overdue.
-    nearing_sla_count = nearing_sla_workflows_pks.exclude(
-        pk__in=overdue_workflows_pks).count()
 
     # --- Other Simple Counts ---
     in_progress_count = workflow_queryset.filter(is_completed=False).count()

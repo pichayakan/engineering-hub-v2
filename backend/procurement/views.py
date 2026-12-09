@@ -1,13 +1,13 @@
 # backend/procurement/views.py
+import logging
 import os
 import re
-import pypdf
+import tempfile
 import time
+import pypdf
 from google import genai  # 🟢 ใช้ SDK ตัวใหม่ตัวเดียวเท่านั้น
 from django.conf import settings
 from django.db import transaction
-from .utils import generate_signed_filename
-from django.core.files.base import ContentFile
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
@@ -16,18 +16,18 @@ from rest_framework.filters import SearchFilter, OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 from notifications.models import Notification
-from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
-from notifications.line_utils import send_line_push_message
 from notifications.utils import send_notifications  # line & telegram
 from .filters import ProcurementRequestFilter
-from django.db.models import Count, Avg, Sum, F, ExpressionWrapper, fields, Q
-from django.db.models.functions import TruncMonth, ExtractDay
+from django.db.models import Count, Sum, Q
+from django.db.models.functions import TruncMonth
 from django.contrib.auth import get_user_model
 
 from django.http import HttpResponse
 
 from .utils import generate_procurement_pdf
+
+logger = logging.getLogger(__name__)
 
 from .models import (
     WorkflowTemplate,
@@ -238,7 +238,7 @@ class ProcurementRequestViewSet(viewsets.ModelViewSet):
                         name=pdf_file.name
                     )
                 except Exception as e:
-                    print(f"Error generating PDF: {e}")
+                    logger.exception("Error generating PDF: %s", e)
 
             next_step = Step.objects.filter(
                 workflow_template=instance.workflow_template, order__gt=current_step.order
@@ -395,7 +395,7 @@ class ProcurementRequestViewSet(viewsets.ModelViewSet):
             return response
 
         except Exception as e:
-            print(f"PDF Generation Error: {e}")
+            logger.exception("PDF Generation Error: %s", e)
             return Response(
                 {'error': f'Failed to generate PDF: {str(e)}'},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -431,14 +431,9 @@ class ProcurementRequestViewSet(viewsets.ModelViewSet):
             )
 
         try:
-            # 🟢 1. ดึง Gemini API Key พร้อมการตรวจสอบความถูกต้อง
-            # 🟢 ดึง API Key
+            # 🟢 1. ดึง Gemini API Key จาก settings หรือ environment variable
             gemini_key = getattr(settings, 'GEMINI_API_KEY',
                                  '') or os.getenv('GEMINI_API_KEY', '')
-
-            # 🔍 เพิ่มบรรทัดนี้เพื่อเช็คใน Terminal บน Server
-            print(
-                f"DEBUG: Loaded GEMINI_API_KEY length = {len(gemini_key)}, prefix = {gemini_key[:5]}")
 
             if not gemini_key:
                 return Response(
@@ -470,9 +465,10 @@ class ProcurementRequestViewSet(viewsets.ModelViewSet):
             temp_pdf_path = None
 
             if is_scanned_pdf:
-                print(
-                    f"📄 Scanned PDF detected: {target_attachment.name}. Cutting top 5 pages...")
-                import tempfile
+                logger.info(
+                    "Scanned PDF detected: %s. Cutting top 5 pages...",
+                    target_attachment.name,
+                )
 
                 writer = pypdf.PdfWriter()
                 for page in reader.pages[:5]:
@@ -501,8 +497,11 @@ class ProcurementRequestViewSet(viewsets.ModelViewSet):
             for model_name in models_to_try:
                 for attempt in range(2):
                     try:
-                        print(
-                            f"🤖 Requesting Gemini API using model: {model_name} (Attempt {attempt + 1})")
+                        logger.info(
+                            "Requesting Gemini API using model: %s (Attempt %d)",
+                            model_name,
+                            attempt + 1,
+                        )
                         response = client.models.generate_content(
                             model=model_name,
                             contents=contents_payload,
@@ -514,12 +513,17 @@ class ProcurementRequestViewSet(viewsets.ModelViewSet):
                         err_str = str(api_err)
 
                         if "503" in err_str or "UNAVAILABLE" in err_str:
-                            print(
-                                f"⚠️ Gemini 503 High Demand on {model_name}. Retrying in 2 seconds...")
+                            logger.warning(
+                                "Gemini 503 High Demand on %s. Retrying in 2 seconds...",
+                                model_name,
+                            )
                             time.sleep(2)
                         else:
-                            print(
-                                f"⚠️ Model {model_name} error: {err_str}. Switching model...")
+                            logger.warning(
+                                "Model %s error: %s. Switching model...",
+                                model_name,
+                                err_str,
+                            )
                             break
                 if response:
                     break
@@ -538,14 +542,15 @@ class ProcurementRequestViewSet(viewsets.ModelViewSet):
                     ((candidate_tokens / 1_000_000) * 0.30)
                 cost_thb = cost_usd * 35
 
-                print(f"\n================ [AI Usage Report] ================")
-                print(f"📄 File: {target_attachment.name}")
-                print(f"📥 Input Tokens  : {prompt_tokens:,}")
-                print(f"📤 Output Tokens : {candidate_tokens:,}")
-                print(f"📊 Total Tokens  : {total_tokens:,}")
-                print(
-                    f"💵 Est. Cost     : ${cost_usd:.6f} USD (~{cost_thb:.4f} บาท)")
-                print(f"===================================================\n")
+                logger.info(
+                    "AI Usage Report | file=%s | in=%s | out=%s | total=%s | est_usd=%.6f (%.4f THB)",
+                    target_attachment.name,
+                    prompt_tokens,
+                    candidate_tokens,
+                    total_tokens,
+                    cost_usd,
+                    cost_thb,
+                )
 
             summary_text = f"📄 **สรุปจากไฟล์: {target_attachment.name}**\n\n"
             summary_text += response.text if hasattr(
@@ -560,14 +565,15 @@ class ProcurementRequestViewSet(viewsets.ModelViewSet):
                 try:
                     client.files.delete(name=uploaded_file.name)
                 except Exception as cleanup_error:
-                    print(
-                        f"Warning: Failed to delete temp file: {cleanup_error}")
+                    logger.warning(
+                        "Failed to delete Gemini temp file: %s", cleanup_error
+                    )
 
             serializer = self.get_serializer(instance)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except Exception as e:
-            print(f"AI Summarize Error: {e}")
+            logger.exception("AI Summarize Error: %s", e)
             return Response(
                 {"error": f"เกิดข้อผิดพลาดในการประมวลผล AI: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -674,7 +680,7 @@ def procurement_analytics_view(request):
         return Response(data)
 
     except Exception as e:
-        print(f"Analytics View Error: {e}")
+        logger.exception("Analytics View Error: %s", e)
         return Response(
             {'error': f'Server Error: {str(e)}'},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR

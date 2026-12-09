@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from procurement.models import WorkflowTemplate, Step
-from datetime import date, timedelta
+from datetime import timedelta
 import os
 from django.db.models import Q
 

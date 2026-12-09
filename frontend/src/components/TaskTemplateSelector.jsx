@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import Select from 'react-select'
 import apiClient from '../api'
+import { fetchAllPages } from '../utils/pagination'
 import './MultiSelect.css'
 import './TaskTemplateSelector.css'
 
@@ -13,8 +14,10 @@ function TaskTemplateSelector({ onTemplateChange }) {
   useEffect(() => {
     const fetchTemplates = async () => {
       try {
-        const response = await apiClient.get('/api/task-templates/')
-        setTemplates(response.data)
+        const list = await fetchAllPages((page) =>
+          apiClient.get('/api/task-templates/', { params: { page } })
+        )
+        setTemplates(list)
       } catch (error) {
         console.error('Failed to fetch task templates', error)
       }

@@ -1,6 +1,7 @@
 // frontend/src/components/CommentSection.jsx
 import React, { useState, useEffect } from 'react'
 import apiClient from '../api'
+import { fetchAllPages } from '../utils/pagination'
 import { useAuth } from '../context/AuthContext'
 import './CommentSection.css'
 
@@ -13,10 +14,13 @@ function CommentSection({ task, project, onCommentAdded }) {
     const fetchComments = async () => {
       if (task && project) {
         try {
-          const response = await apiClient.get(
-            `/api/projects/${project.id}/tasks/${task.id}/comments/`
+          const list = await fetchAllPages((page) =>
+            apiClient.get(
+              `/api/projects/${project.id}/tasks/${task.id}/comments/`,
+              { params: { page } }
+            )
           )
-          setComments(response.data)
+          setComments(list)
         } catch (error) {
           console.error('Failed to fetch comments', error)
         }

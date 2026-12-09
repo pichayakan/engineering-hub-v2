@@ -209,24 +209,6 @@ function ProjectWorkflowDetailPage() {
     return { text: `${diffDays}d left`, className: "sla-on-time" };
   };
 
-  const getCleanFileUrl = (fileUrl) => {
-    if (!fileUrl) return "#";
-
-    let relativePath = fileUrl;
-    if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
-      try {
-        const urlObj = new URL(fileUrl);
-        relativePath = urlObj.pathname;
-      } catch (e) {
-        console.error("Invalid URL:", fileUrl);
-      }
-    }
-
-    // คลีน Path ป้องกันปัญหาภาษาไทย ช่องว่าง และ Path ซ้ำซ้อน
-    const cleanPath = encodeURI(decodeURIComponent(relativePath));
-    return `${SERVER_URL}${cleanPath}`;
-  };
-
   const handleViewWorkflowFile = async (e, fileUrl, fileName) => {
     e.preventDefault();
 

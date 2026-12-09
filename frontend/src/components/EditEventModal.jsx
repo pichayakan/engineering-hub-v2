@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import Select from "react-select";
 import apiClient from "../api";
+import { fetchAllPages } from "../utils/pagination";
 import "./EditEventModal.css";
 
 function EditEventModal({
@@ -23,8 +24,10 @@ function EditEventModal({
     if (isOpen) {
       const fetchUsers = async () => {
         try {
-          const response = await apiClient.get("/api/auth/users/");
-          setAllUsers(response.data);
+          const userList = await fetchAllPages((page) =>
+            apiClient.get("/api/auth/users/", { params: { page } }),
+          );
+          setAllUsers(userList);
         } catch (error) {
           console.error("Failed to fetch users", error);
         }

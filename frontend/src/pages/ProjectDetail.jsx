@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 // --- ส่วนที่แก้ไข: เพิ่ม Link เข้าไปใน import ---
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import apiClient from '../api'
+import { fetchAllPages } from '../utils/pagination'
 import { useAuth } from '../context/AuthContext'
 import TaskList from '../components/TaskList.jsx'
 import AddTask from '../components/AddTask.jsx'
@@ -32,19 +33,31 @@ function ProjectDetail() {
   const fetchProjectData = useCallback(async () => {
     // setLoading(true) is now in useEffect to only run on initial load
     try {
-      const [projectRes, tasksRes, usersRes, deptsRes, attachmentsRes] =
+      const [projectRes, tasksList, usersList, deptsList, attachmentsList] =
         await Promise.all([
           apiClient.get(`/api/projects/${projectId}/`),
-          apiClient.get(`/api/projects/${projectId}/tasks/`),
-          apiClient.get('/api/auth/users/'),
-          apiClient.get('/api/auth/departments/'),
-          apiClient.get(`/api/projects/${projectId}/attachments/`),
+          fetchAllPages((page) =>
+            apiClient.get(`/api/projects/${projectId}/tasks/`, {
+              params: { page },
+            })
+          ),
+          fetchAllPages((page) =>
+            apiClient.get('/api/auth/users/', { params: { page } })
+          ),
+          fetchAllPages((page) =>
+            apiClient.get('/api/auth/departments/', { params: { page } })
+          ),
+          fetchAllPages((page) =>
+            apiClient.get(`/api/projects/${projectId}/attachments/`, {
+              params: { page },
+            })
+          ),
         ])
       setProject(projectRes.data)
-      setTasks(tasksRes.data)
-      setUsers(usersRes.data)
-      setAllDepartments(deptsRes.data)
-      setProjectAttachments(attachmentsRes.data)
+      setTasks(tasksList)
+      setUsers(usersList)
+      setAllDepartments(deptsList)
+      setProjectAttachments(attachmentsList)
     } catch (error) {
       console.error('Failed to fetch page data', error)
       navigate('/') // กลับไปหน้าแรกถ้าหาโปรเจกต์ไม่เจอ

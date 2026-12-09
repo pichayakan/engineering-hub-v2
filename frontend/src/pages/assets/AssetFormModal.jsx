@@ -51,8 +51,6 @@ const AssetFormModal = ({
   initialData = null,
   isReadOnly = false,
 }) => {
-  if (!isOpen) return null;
-
   const currentYear = new Date().getFullYear();
   const isEditMode = !!initialData;
 
@@ -181,6 +179,8 @@ const AssetFormModal = ({
       setAge(calculatedAge < 0 ? 0 : calculatedAge);
     }
   }, [formData.install_year, currentYear]);
+
+  if (!isOpen) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;

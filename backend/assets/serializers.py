@@ -1,9 +1,7 @@
 # backend/assets/serializers.py
 
 from rest_framework import serializers
-# ✅ เพิ่ม AnnualEquipment เข้ามาใน import
 from .models import SurveyCampaign, AssetRequest, AnnualEquipment
-from accounts.serializers import UserSerializer
 
 
 class SurveyCampaignSerializer(serializers.ModelSerializer):

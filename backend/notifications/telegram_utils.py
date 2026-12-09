@@ -1,7 +1,10 @@
 # backend/notifications/telegram_utils.py
+import logging
 import requests
 from django.conf import settings
 from logs.models import LogEntry
+
+logger = logging.getLogger(__name__)
 
 
 def send_telegram_group_message(message):
@@ -9,7 +12,7 @@ def send_telegram_group_message(message):
     Send a message to the Telegram group.
     """
     if not getattr(settings, "TELEGRAM_GROUP_CHAT_ID", None):
-        print("Skipping Telegram group notification (no group chat id).")
+        logger.debug("Skipping Telegram group notification (no group chat id).")
         return
 
     url = f"https://api.telegram.org/bot{settings.TELEGRAM_BOT_TOKEN}/sendMessage"
@@ -22,13 +25,13 @@ def send_telegram_group_message(message):
     try:
         response = requests.post(url, json=payload, timeout=10)
         response.raise_for_status()
-        print("Successfully sent Telegram group notification.")
+        logger.info("Successfully sent Telegram group notification.")
         LogEntry.objects.create(
             level=LogEntry.LogLevel.INFO,
             message=f"Sent Telegram group notification: \"{message}\""
         )
     except requests.exceptions.RequestException as e:
-        print(f"Error sending Telegram group notification: {e}")
+        logger.error("Error sending Telegram group notification: %s", e)
         LogEntry.objects.create(
             level=LogEntry.LogLevel.ERROR,
             message=f"Error sending Telegram group notification: {e}"
@@ -38,16 +41,13 @@ def send_telegram_group_message(message):
 def send_telegram_message(user, message):
     """
     Send a Telegram message to a specific user.
-    Includes error handling and debug logs.
+    Includes error handling and audit log persistence.
     """
-    # --- Validation ---
     if not getattr(user, "telegram_chat_id", None):
-        print(
-            f"[DEBUG] Skipping Telegram message: user {user.username} has no telegram_chat_id.")
+        logger.debug("Skipping Telegram message: user %s has no telegram_chat_id.", user.username)
         return
     if not getattr(user, "notify_enabled", True):
-        print(
-            f"[DEBUG] Skipping Telegram message: notifications disabled for user {user.username}.")
+        logger.debug("Skipping Telegram message: notifications disabled for user %s.", user.username)
         return
 
     url = f"https://api.telegram.org/bot{settings.TELEGRAM_BOT_TOKEN}/sendMessage"
@@ -58,22 +58,23 @@ def send_telegram_message(user, message):
     }
 
     try:
-        print(
-            f"[DEBUG] Sending Telegram message to user {user.username} (chat_id={user.telegram_chat_id})")
         response = requests.post(url, json=payload, timeout=10)
         response.raise_for_status()
 
-        print(
-            f"[DEBUG] Telegram message sent successfully to {user.username}. Response: {response.json()}")
+        logger.info("Telegram message sent successfully to %s.", user.username)
         LogEntry.objects.create(
-            level=LogEntry.LogLevel.TELEGRAM,  # ถ้าอยากแยกให้เพิ่ม LogLevel.TELEGRAM
+            level=LogEntry.LogLevel.TELEGRAM,
             message=f"Sent Telegram notification to {user.username}: \"{message}\"",
             user=user
         )
 
     except requests.exceptions.HTTPError as http_err:
-        print(
-            f"[ERROR] Telegram API error for user {user.username}: {http_err} - {http_err.response.text}")
+        logger.error(
+            "Telegram API error for user %s: %s - %s",
+            user.username,
+            http_err,
+            http_err.response.text,
+        )
         LogEntry.objects.create(
             level=LogEntry.LogLevel.ERROR,
             message=f"Telegram API error for {user.username}: {http_err} - {http_err.response.text}",
@@ -81,8 +82,11 @@ def send_telegram_message(user, message):
         )
 
     except requests.exceptions.RequestException as req_err:
-        print(
-            f"[ERROR] RequestException while sending Telegram message to {user.username}: {req_err}")
+        logger.error(
+            "RequestException while sending Telegram message to %s: %s",
+            user.username,
+            req_err,
+        )
         LogEntry.objects.create(
             level=LogEntry.LogLevel.ERROR,
             message=f"RequestException while sending Telegram message to {user.username}: {req_err}",
@@ -90,8 +94,11 @@ def send_telegram_message(user, message):
         )
 
     except Exception as e:
-        print(
-            f"[ERROR] Unexpected error while sending Telegram message to {user.username}: {e}")
+        logger.exception(
+            "Unexpected error while sending Telegram message to %s: %s",
+            user.username,
+            e,
+        )
         LogEntry.objects.create(
             level=LogEntry.LogLevel.ERROR,
             message=f"Unexpected error while sending Telegram message to {user.username}: {e}",

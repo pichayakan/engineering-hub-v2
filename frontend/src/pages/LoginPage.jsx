@@ -1,14 +1,13 @@
 // frontend/src/pages/LoginPage.jsx
-import React, { useState, useEffect } from "react"; // 🌟 1. เพิ่ม useEffect
+import React, { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const { loginUser } = useAuth();
-  const navigate = useNavigate();
 
   // 🌟 2. ดึง Email ที่เคยจำไว้ใน localStorage ออกมาใส่ State เมื่อเปิดหน้าเว็บ
   useEffect(() => {
@@ -29,10 +28,7 @@ function LoginPage() {
       localStorage.removeItem("rememberedEmail");
     }
 
-    const loggedIn = await loginUser(email, password, rememberMe);
-    if (loggedIn) {
-      // navigate("/");
-    }
+    await loginUser(email, password, rememberMe);
   };
 
   return (

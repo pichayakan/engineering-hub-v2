@@ -11,8 +11,6 @@ function TaskList({
   onView = () => {},
   onStatusChange = () => {},
   onAcceptTask = () => {},
-  onUnacceptTask = () => {},
-  showProjectLink = false,
 }) {
   const { user } = useAuth()
   const STATUS_OPTIONS = ['To Do', 'In Progress', 'Done']

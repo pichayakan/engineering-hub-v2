@@ -1,8 +1,6 @@
 // frontend/src/components/AddDepartmentForm.jsx
 import React, { useState } from 'react'
 import Select from 'react-select'
-import './AddProject.css' // ใช้สไตล์ฟอร์มเดียวกัน
-import './MultiSelect.css'
 
 function AddDepartmentForm({
   onDepartmentAdded,
@@ -70,7 +68,7 @@ function AddDepartmentForm({
         <div className='form-group'>
           <label htmlFor='deptParent'>Parent Department</label>
           <Select
-            id='deptParent'
+            inputId='deptParent'
             options={departmentOptions}
             isClearable
             className='multi-select-container'
@@ -83,7 +81,7 @@ function AddDepartmentForm({
         <div className='form-group'>
           <label htmlFor='deptManager'>Manager</label>
           <Select
-            id='deptManager'
+            inputId='deptManager'
             options={userOptions}
             isClearable
             className='multi-select-container'

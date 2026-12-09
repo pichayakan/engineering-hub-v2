@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { assetApi } from "../../assetApi";
 import { SERVER_URL } from "../../api";
+import { fetchAllPages } from "../../utils/pagination";
 import { useAuth } from "../../context/AuthContext"; // ✅ 1. Import Auth
 import { useNavigate } from "react-router-dom"; // ✅ 2. Import Navigate
 
@@ -37,6 +38,7 @@ const AssetsAdminDashboard = () => {
   const [isAuthorized, setIsAuthorized] = useState(false); // สถานะสิทธิ์
 
   const [campaigns, setCampaigns] = useState([]);
+  const [campaignsLoaded, setCampaignsLoaded] = useState(false);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
 
   const [stats, setStats] = useState(null);
@@ -46,8 +48,6 @@ const AssetsAdminDashboard = () => {
   const [departments, setDepartments] = useState([]);
   const [selectedDept, setSelectedDept] = useState("");
   const [filterCategory, setFilterCategory] = useState("ALL");
-
-  const [loading, setLoading] = useState(false);
 
   // Pagination States
   const [pendingPage, setPendingPage] = useState(1);
@@ -78,7 +78,7 @@ const AssetsAdminDashboard = () => {
       setIsAuthorized(true);
     } else {
       alert(`⛔ Access Denied: สำหรับกลุ่ม ${ADMIN_GROUP} เท่านั้น`);
-      navigate("/assets"); // ดีดกลับไปหน้า User Dashboard
+      navigate("/assetnt"); // ดีดกลับไปหน้า User Dashboard
     }
   }, [user, navigate]);
 
@@ -113,34 +113,35 @@ const AssetsAdminDashboard = () => {
   // --- API Calls ---
   const fetchCampaigns = async () => {
     try {
-      const res = await assetApi.getCampaigns();
-      setCampaigns(res.data);
-      if (res.data.length > 0) setSelectedCampaign(res.data[0].id);
+      const campaignList = await fetchAllPages((page) =>
+        assetApi.getCampaigns({ page }),
+      );
+      setCampaigns(campaignList);
+      if (campaignList.length > 0) setSelectedCampaign(campaignList[0].id);
     } catch (error) {
       console.error(error);
+    } finally {
+      setCampaignsLoaded(true);
     }
   };
 
   const fetchDepartments = async () => {
     try {
-      const res = await assetApi.getAllDepartments();
-      if (res.data.results) setDepartments(res.data.results);
-      else if (Array.isArray(res.data)) setDepartments(res.data);
-      else setDepartments([]);
+      const deptList = await fetchAllPages((page) =>
+        assetApi.getAllDepartments({ page }),
+      );
+      setDepartments(deptList);
     } catch (error) {
       console.error(error);
     }
   };
 
   const fetchStats = async (id) => {
-    setLoading(true);
     try {
       const res = await assetApi.getCampaignStats(id);
       setStats(res.data);
     } catch (error) {
       console.error(error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -148,8 +149,10 @@ const AssetsAdminDashboard = () => {
     try {
       const params = { campaign: campaignId, status: "SUBMITTED" };
       if (selectedDept) params.department = selectedDept;
-      const res = await assetApi.getAssets(params);
-      setPendingAssets(res.data);
+      const pendingList = await fetchAllPages((page) =>
+        assetApi.getAssets({ ...params, page }),
+      );
+      setPendingAssets(pendingList);
     } catch (error) {
       console.error(error);
     }
@@ -159,10 +162,10 @@ const AssetsAdminDashboard = () => {
     try {
       const params = { campaign: campaignId };
       if (selectedDept) params.department = selectedDept;
-      const res = await assetApi.getAssets(params);
-      const data = res.data.results || res.data;
-      if (Array.isArray(data)) setAllAssets(data);
-      else setAllAssets([]);
+      const allList = await fetchAllPages((page) =>
+        assetApi.getAssets({ ...params, page }),
+      );
+      setAllAssets(allList);
     } catch (error) {
       console.error(error);
     }
@@ -182,6 +185,7 @@ const AssetsAdminDashboard = () => {
       link.click();
       link.remove();
     } catch (error) {
+      console.error("Export failed:", error);
       alert("Export failed");
     }
   };
@@ -194,6 +198,7 @@ const AssetsAdminDashboard = () => {
       fetchPendingAssets(selectedCampaign);
       fetchAllAssets(selectedCampaign);
     } catch (error) {
+      console.error("Error approving asset:", error);
       alert("Error approving asset");
     }
   };
@@ -206,6 +211,7 @@ const AssetsAdminDashboard = () => {
       fetchPendingAssets(selectedCampaign);
       fetchAllAssets(selectedCampaign);
     } catch (error) {
+      console.error("Error rejecting asset:", error);
       alert("Error rejecting asset");
     }
   };
@@ -259,12 +265,13 @@ const AssetsAdminDashboard = () => {
       let categoryLabel = "";
 
       switch (item.category) {
-        case "AIR":
+        case "AIR": {
           categoryLabel = "❄️ เครื่องปรับอากาศ";
           const airTypeName =
             AIR_TYPE_MAP[item.air_type] || item.air_type || "ไม่ระบุชนิด";
           specLabel = `${airTypeName} - ${item.air_btu ? parseInt(item.air_btu).toLocaleString() : "?"} BTU`;
           break;
+        }
         case "BATTERY":
           categoryLabel = "🔋 แบตเตอรี่";
           specLabel = `${item.battery_amp} Ah`;
@@ -407,7 +414,7 @@ const AssetsAdminDashboard = () => {
   // Render Helpers (คงเดิม)
   const renderImageCell = (item) => {
     const getImageUrl = (path) =>
-      path?.startsWith("http") ? path : `${SERVER_URL}${path}`;
+      !path ? null : path.startsWith("http") ? path : `${SERVER_URL}${path}`;
     const img1Url = getImageUrl(item.image_1);
     const img2Url = getImageUrl(item.image_2);
     return (
@@ -558,6 +565,10 @@ const AssetsAdminDashboard = () => {
     (allPage - 1) * itemsPerPage,
     allPage * itemsPerPage,
   );
+
+  if (campaignsLoaded && campaigns.length === 0) {
+    return <div className="p-4">ไม่พบรอบการสำรวจที่เปิดใช้งาน</div>;
+  }
 
   if (!stats) return <div className="p-4">Loading Admin Dashboard...</div>;
 

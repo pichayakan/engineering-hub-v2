@@ -17,7 +17,6 @@ import DashboardPage from "./pages/DashboardPage.jsx";
 import WorkloadDashboardPage from "./pages/WorkloadDashboardPage.jsx";
 import AssignerPerformancePage from "./pages/AssignerPerformancePage.jsx";
 import DepartmentManagementPage from "./pages/DepartmentManagementPage.jsx";
-import TeamDetailPage from "./pages/TeamDetailPage.jsx";
 import FileSharerPage from "./pages/FileSharerPage.jsx";
 import KanbanPage from "./pages/KanbanPage.jsx";
 import AllTasksPage from "./pages/AllTasksPage.jsx";
@@ -104,7 +103,6 @@ function App() {
                 path="/procurement/requests/:requestId"
                 element={<ProcurementDetailPage />}
               />
-              <Route path="/admin/teams/:teamId" element={<TeamDetailPage />} />
 
               {/* --- Admin-only Routes (บังคับ is_staff=True เท่านั้น) --- */}
               <Route element={<AdminRoute />}>
@@ -118,22 +116,21 @@ function App() {
               </Route>
 
               <Route path="/workflows" element={<ProjectWorkflowListPage />} />
+              <Route path="/workflows/new" element={<CreateWorkflowPage />} />
               <Route
                 path="/workflows/:workflowId"
                 element={<ProjectWorkflowDetailPage />}
               />
+              <Route path="/profile/:userId" element={<UserProfilePage />} />
+              <Route
+                path="/procurement/dashboard"
+                element={<ProcurementDashboardPage />}
+              />
+              <Route
+                path="/procurement/analytics"
+                element={<ProcurementAnalyticsPage />}
+              />
             </Route>
-
-            <Route path="/workflows/new" element={<CreateWorkflowPage />} />
-            <Route path="/profile/:userId" element={<UserProfilePage />} />
-            <Route
-              path="/procurement/dashboard"
-              element={<ProcurementDashboardPage />}
-            />
-            <Route
-              path="/procurement/analytics"
-              element={<ProcurementAnalyticsPage />}
-            />
           </Routes>
         </main>
         <HelpButton />

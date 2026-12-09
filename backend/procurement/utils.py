@@ -1,7 +1,7 @@
 # backend/procurement/utils.py
 import io
+import logging
 import os
-import re
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.utils import timezone
@@ -12,48 +12,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.units import cm
 from reportlab.lib.utils import ImageReader
 
-# --- 1. ฟังก์ชันเดิม (จัดการชื่อไฟล์) ---
+logger = logging.getLogger(__name__)
 
-
-def sanitize_filename(name: str) -> str:
-    """
-    ทำความสะอาดชื่อไฟล์:
-    - ตัด path ส่วนเกินออก
-    - ลบ .pdf ซ้ำ
-    - เอา dot (.) ออก ยกเว้น .pdf
-    - ลบ space / อักขระแปลก ๆ
-    """
-    # เอาเฉพาะชื่อก่อนนามสกุล
-    if "." in name:
-        base = name.rsplit(".", 1)[0]
-    else:
-        base = name
-
-    # ลบ prefix signed_ และ timestamp เก่า
-    base = re.sub(r"^signed_", "", base)
-    base = re.sub(r"_[0-9]{8}-[0-9]{6}$", "", base)
-
-    # แทนที่ . และ space ด้วย _
-    base = re.sub(r"[.\s]+", "_", base)
-
-    # กันอักขระพิเศษ (อนุญาตภาษาไทย)
-    # หมายเหตุ: Regex นี้อาจต้องปรับตามความต้องการ แต่ของเดิมใช้ได้ดีระดับหนึ่ง
-    base = re.sub(r"[^a-zA-Z0-9ก-ฮะ-็่-๋์_-]", "", base)
-
-    return base.strip("_")
-
-
-def generate_signed_filename(original_name: str) -> str:
-    """
-    คืนชื่อไฟล์ใหม่ในรูปแบบ:
-    signed_<base>_<timestamp>.pdf
-    """
-    base = sanitize_filename(original_name)
-    timestamp = timezone.now().strftime("%Y%m%d-%H%M%S")
-    return f"signed_{base}_{timestamp}.pdf"
-
-
-# --- 2. ฟังก์ชันใหม่ (สร้าง PDF บันทึกข้อความ) ---
 
 def generate_procurement_pdf(procurement_request, user):
     """
@@ -116,7 +76,7 @@ def generate_procurement_pdf(procurement_request, user):
             c.drawImage(logo_path, logo_x, logo_y, width=logo_width,
                         height=logo_height, mask='auto')
         except Exception as e:
-            print(f"Error drawing logo: {e}")
+            logger.warning("Error drawing logo: %s", e)
 
     # ==========================================
     # ✅ ส่วนที่ 2: หัวกระดาษ (Header)
@@ -156,12 +116,7 @@ def generate_procurement_pdf(procurement_request, user):
 
     # --- วาดบรรทัด (ใช้ draw_text_line เพื่อผสมตัวหนา/บาง) ---
 
-    # 1. ส่วนราชการ
-    # draw_text_line(c, margin_left, current_y, "ส่วนราชการ: ",
-    #                ".........................................................................................................................")
-    # current_y -= line_height
-
-    # 2. ที่ / วันที่
+    # 1. ที่ / วันที่
     # (วาด 2 คอลัมน์ในบรรทัดเดียว)
     draw_text_line(c, margin_left, current_y, "เลขที่: ", f"วขตป./{doc_num}")
     # ขยับไปกลางหน้าเพื่อวาดวันที่
@@ -207,16 +162,23 @@ def generate_procurement_pdf(procurement_request, user):
                         f"( ลงชื่อ ) ........................................................")
 
     # ==========================================
-    # ✅ ส่วนแทรกลายเซ็น (Hardcode Path)
+    # ✅ ส่วนแทรกลายเซ็นของผู้อนุมัติ (ดึงจาก User.signature ก่อน หากไม่มีใช้ไฟล์สำรองใน static/images/)
     # ==========================================
+    signature_image_path = None
+    if getattr(user, 'signature', None):
+        try:
+            if os.path.exists(user.signature.path):
+                signature_image_path = user.signature.path
+        except ValueError:
+            signature_image_path = None
 
-    # 1. กำหนดชื่อไฟล์ลายเซ็นที่คุณวางไว้ใน static/images/
-    # <--- ⚠️ แก้ชื่อไฟล์ตรงนี้ให้ตรงกับไฟล์จริง
-    signature_filename = "worawitl_sign-removebg.png"
-    signature_image_path = os.path.join(
-        settings.BASE_DIR, 'static', 'images', signature_filename)
+    if not signature_image_path:
+        # Fallback สำหรับสภาพแวดล้อมที่ยังไม่ได้อัปโหลด User.signature ใน Profile (เช่น Production ปัจจุบัน)
+        signature_image_path = os.path.join(
+            settings.BASE_DIR, 'static', 'images', 'worawitl_sign-removebg.png'
+        )
 
-    if os.path.exists(signature_image_path):
+    if signature_image_path and os.path.exists(signature_image_path):
         try:
             # กำหนดขนาดกรอบ
             max_sig_width = 3.5 * cm
@@ -242,9 +204,9 @@ def generate_procurement_pdf(procurement_request, user):
                         width=draw_width, height=draw_height, mask='auto')
 
         except Exception as e:
-            print(f"Error drawing signature: {e}")
+            logger.warning("Error drawing signature: %s", e)
     else:
-        print(f"Signature file not found at: {signature_image_path}")
+        logger.warning("Signature file not found at: %s", signature_image_path)
 
     # ------------------------------------------
 

@@ -17,6 +17,7 @@ import {
 import "./UserAssetsDashboard.css";
 import AssetFormModal from "./AssetFormModal";
 import { SERVER_URL } from "../../api";
+import { fetchAllPages } from "../../utils/pagination";
 
 const AssetsDashboard = () => {
   const { user } = useAuth();
@@ -65,12 +66,14 @@ const AssetsDashboard = () => {
   const fetchInitialData = async () => {
     try {
       setLoading(true);
-      const campRes = await assetApi.getCampaigns();
-      setCampaigns(campRes.data);
+      const campList = await fetchAllPages((page) =>
+        assetApi.getCampaigns({ page }),
+      );
+      setCampaigns(campList);
 
-      if (campRes.data.length > 0) {
-        setSelectedCampaign(campRes.data[0].id);
-        fetchAssets(campRes.data[0].id);
+      if (campList.length > 0) {
+        setSelectedCampaign(campList[0].id);
+        fetchAssets(campList[0].id);
       } else {
         setLoading(false);
       }
@@ -84,9 +87,11 @@ const AssetsDashboard = () => {
     if (!campaignId) return;
     try {
       setLoading(true);
-      const res = await assetApi.getAssets({ campaign: campaignId });
-      setAssets(res.data);
-      calculateStats(res.data);
+      const assetList = await fetchAllPages((page) =>
+        assetApi.getAssets({ campaign: campaignId, page }),
+      );
+      setAssets(assetList);
+      calculateStats(assetList);
     } catch (error) {
       console.error("Error fetching assets:", error);
     } finally {
@@ -97,7 +102,7 @@ const AssetsDashboard = () => {
   const calculateStats = (data) => {
     const newStats = { AIR: 0, BATTERY: 0, UPS: 0, RECTIFIER: 0, OTHER: 0 };
     data.forEach((item) => {
-      if (newStats.hasOwnProperty(item.category)) {
+      if (Object.prototype.hasOwnProperty.call(newStats, item.category)) {
         newStats[item.category]++;
       } else {
         newStats.OTHER++;
@@ -172,65 +177,6 @@ const AssetsDashboard = () => {
       default:
         return <span className="status-badge status-draft">Draft</span>;
     }
-  };
-
-  // ✅ แสดงรายละเอียดเฉพาะ (BTU / Amp) ในตาราง
-  const renderSpecifics = (item) => {
-    // สร้าง Badge: NEW หรือ REPLACE
-    const reqBadge =
-      item.request_type === "NEW" ? (
-        <span className="req-badge new">✨ NEW</span>
-      ) : (
-        <span className="req-badge replace">🔄 REPLACE</span>
-      );
-
-    let categoryColor = "#333";
-    let content = null;
-
-    switch (item.category) {
-      case "AIR":
-        categoryColor = "#0d6efd"; // ฟ้า
-        content = (
-          <>
-            {item.air_type && <div>{item.air_type}</div>}
-            {item.air_btu && (
-              <div>{parseInt(item.air_btu).toLocaleString()} BTU</div>
-            )}
-          </>
-        );
-        break;
-      case "BATTERY":
-        categoryColor = "#198754"; // เขียว
-        content = item.battery_amp ? (
-          <div>{item.battery_amp} Ah</div>
-        ) : (
-          <div>-</div>
-        );
-        break;
-      case "UPS":
-        categoryColor = "#6f42c1"; // ม่วง
-        content = item.ups_kva ? <div>{item.ups_kva} kVA</div> : <div>-</div>;
-        break;
-      case "RECTIFIER":
-        categoryColor = "#fd7e14"; // ส้ม
-        content = item.rectifier_amp ? (
-          <div>{item.rectifier_amp} A</div>
-        ) : (
-          <div>-</div>
-        );
-        break;
-      default:
-        content = <div>-</div>;
-    }
-
-    return (
-      <div className="spec-container">
-        <div className="spec-title" style={{ color: categoryColor }}>
-          {reqBadge} {item.category}
-        </div>
-        <div className="spec-detail">{content}</div>
-      </div>
-    );
   };
 
   const handleExport = async () => {

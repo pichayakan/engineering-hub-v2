@@ -173,10 +173,8 @@ class ProcurementRequest(models.Model):
         )
 
         # คำนวณวันครบกำหนด
-        # คำนวณวันครบกำหนด
         duration = self.current_step.duration_days if self.current_step.duration_days is not None else 7
         return start_date + timedelta(days=duration)
-        # return start_date + timedelta(days=self.current_step.duration_days)
 
     def __str__(self):
         return self.title
